@@ -14,7 +14,7 @@
    PICTURE le partiel lui-même, avec un tracé RCF, un partogramme et un schéma de TV dessinés
    COLOUR blanc, encre, prune pour la structure, rouge monitoring pour les tracés, vert/rouge pour la correction
    TYPE Public Sans partout, graisses contrastées
-   LAYOUT bandeau quadrillé rose (titre + barème), barre collante (chrono, score, sections), puis parties en colonne */
+   LAYOUT bandeau quadrillé rose (titre + barème), barre collante (score, sections), puis parties en colonne */
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#141015);
 --ink:light-dark(#1b1a20,#f2eaf0);
@@ -66,8 +66,6 @@ tfoot td{font-weight:800;border-bottom:0}
 .nav a{flex:none;color:var(--ink);text-decoration:none;padding:8px 10px;border-radius:8px;font-weight:600;font-size:15px}
 .nav a:hover{background:var(--plumbg);color:var(--plum)}
 .chip{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
-.timer{font-variant-numeric:tabular-nums;font-weight:700;color:var(--plum)}
-.timer.over{color:var(--ko)}
 .btn{font:inherit;font-weight:700;font-size:15px;min-height:44px;padding:9px 18px;border-radius:10px;border:2px solid var(--plum);background:var(--plum);color:var(--bg);cursor:pointer}
 .btn:hover{filter:brightness(1.08)}
 .btn.ghost{background:transparent;color:var(--plum)}
@@ -176,8 +174,6 @@ svg text{font-family:"Public Sans",system-ui,sans-serif}
 
 <div class="bar"><div class="in">
  <nav class="nav scroll" aria-label="Sections"><a href="#p1">QCM</a><a href="#p2">Questions ouvertes</a><a href="#dp1">Dossier 1</a><a href="#dp2">Dossier 2 · Nouveau-né</a><a href="#bilan">Bilan</a></nav>
- <span class="timer" id="timer">2:00:00</span>
- <button class="btn ghost" id="tbtn" type="button" style="min-height:40px;padding:6px 14px">Démarrer le chrono</button>
  <span class="chip" id="chip">Score : —</span>
 </div></div>
 
@@ -293,7 +289,7 @@ const DP=[
 
 /* ---------- état ---------- */
 const KEY="partiel-ne1-2026-2027";
-const blank=()=>({sel:{},txt:{},shown:{},chk:{},p1:false,dp:{dp1:0,dp2:0},start:null,teacher:false});
+const blank=()=>({sel:{},txt:{},shown:{},chk:{},p1:false,dp:{dp1:0,dp2:0},teacher:false});
 let S=blank();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const $=id=>document.getElementById(id);
@@ -365,12 +361,9 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  else if(b.dataset.val){const id=b.dataset.val;S.shown[id]=true;advance(id);save();applyState();setTimeout(redraw,60)}
   else if(b.id==="p1btn"){S.p1=true;save();applyState();$("p1res").textContent="Partie 1 corrigée : les explications apparaissent sous chaque question."}
  else if(b.id==="teachBtn"){S.teacher=!S.teacher;save();applyState();setTimeout(redraw,60)}
- else if(b.id==="resetBtn"){if(b.dataset.armed){S=blank();save();delete b.dataset.armed;b.textContent="Tout effacer";$("resetHint").textContent="Copie réinitialisée.";QCM.forEach((q,i)=>{for(let k=0;k<q.o.length;k++){const li=$(`li-q${i+1}-${k}`);li.classList.remove("ok","ko","miss");li.querySelector(".mk").textContent="";li.querySelector("input").disabled=false}$(`co-q${i+1}`).style.display=""});Object.keys(META).forEach(id=>{$("co-"+id).hidden=true;const t=$("ta-"+id);if(t)t.readOnly=false;const bb=document.querySelector(`[data-show="${id}"],[data-val="${id}"]`);if(bb)bb.disabled=false;const m=META[id];if(m.kind==="qcm")for(let k=0;k<m.n;k++){const li=$(`li-${id}-${k}`);li.classList.remove("ok","ko","miss");li.querySelector(".mk").textContent="";li.querySelector("input").disabled=false}});applyState();tick()}else{b.dataset.armed=1;b.textContent="Confirmer l'effacement";$("resetHint").textContent="Cliquez à nouveau pour effacer toutes les réponses."}}
- else if(b.id==="tbtn"){if(!S.start){S.start=Date.now();save()}tick()}});
+ else if(b.id==="resetBtn"){if(b.dataset.armed){S=blank();save();delete b.dataset.armed;b.textContent="Tout effacer";$("resetHint").textContent="Copie réinitialisée.";QCM.forEach((q,i)=>{for(let k=0;k<q.o.length;k++){const li=$(`li-q${i+1}-${k}`);li.classList.remove("ok","ko","miss");li.querySelector(".mk").textContent="";li.querySelector("input").disabled=false}$(`co-q${i+1}`).style.display=""});Object.keys(META).forEach(id=>{$("co-"+id).hidden=true;const t=$("ta-"+id);if(t)t.readOnly=false;const bb=document.querySelector(`[data-show="${id}"],[data-val="${id}"]`);if(bb)bb.disabled=false;const m=META[id];if(m.kind==="qcm")for(let k=0;k<m.n;k++){const li=$(`li-${id}-${k}`);li.classList.remove("ok","ko","miss");li.querySelector(".mk").textContent="";li.querySelector("input").disabled=false}});applyState()}else{b.dataset.armed=1;b.textContent="Confirmer l'effacement";$("resetHint").textContent="Cliquez à nouveau pour effacer toutes les réponses."}}
+});
 
-/* ---------- chrono ---------- */
-const tick=()=>{const el=$("timer"),bt=$("tbtn");if(!S.start){el.textContent="2:00:00";el.classList.remove("over");bt.hidden=false;return}bt.hidden=true;const r=7200-Math.floor((Date.now()-S.start)/1000);if(r<=0){el.textContent="Temps écoulé";el.classList.add("over");return}const h=Math.floor(r/3600),m=Math.floor(r%3600/60),s=r%60;el.textContent=`${h}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`};
-setInterval(tick,1000);
 
 /* ---------- figures ---------- */
 const drawParto=()=>{const box=$("fig-parto");if(!box)return;const s=box.querySelector("svg"),W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;
@@ -408,7 +401,7 @@ const redraw=()=>{drawParto();drawRcf()};
 const ro=new ResizeObserver(redraw);["fig-parto","fig-rcf"].forEach(i=>{const el=$(i);if(el)ro.observe(el)});
 
 /* ---------- démarrage ---------- */
-const start=d=>{if(d&&typeof d==="object"&&d.sel)S=Object.assign(blank(),d);else{try{const x=JSON.parse(localStorage.getItem(KEY)||"null");if(x&&x.sel)S=Object.assign(blank(),x)}catch(e){}}applyState();tick();redraw()};
+const start=d=>{if(d&&typeof d==="object"&&d.sel)S=Object.assign(blank(),d);else{try{const x=JSON.parse(localStorage.getItem(KEY)||"null");if(x&&x.sel)S=Object.assign(blank(),x)}catch(e){}}applyState();redraw()};
 try{window.claude?.hot?.snapshot?.(()=>S)}catch(e){}
 if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data??null);
 }
